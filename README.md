@@ -1,40 +1,60 @@
 # 数据分析方法 · 四次课堂实验
 
-本仓库整理了《数据分析方法》课程的四次实验。前两次实验使用同一份 Titanic 乘客数据，第三次实验研究类别不均衡的图像分类，第四次实验预测变压器未来 96 小时的油温。
-
-## 实验内容
-
-| 实验 | 主要方法 | 实验结果 |
-| --- | --- | --- |
-| 一 · Titanic 数据清洗与逻辑回归 | 比较批量、随机和小批量梯度下降，融合三组预测概率 | 平台准确率 82.51% |
-| 二 · Titanic 近邻分类与神经网络 | 比较四种邻居数和四种学习率，用 NumPy 实现神经网络 | 测试准确率最高为 KNN 78.70%、神经网络 80.72% |
-| 三 · 长尾图像分类 | 微调 ResNet32、ResNet44 和 ResNet56，融合多轮预测并校准类别概率 | 原提交的平台 Macro-F1 为 0.5682 |
-| 四 · 变压器油温预测 | 根据每条样本的 168 小时运行计划，按模式选择滞后时间并递推油温 | 本地独立评估 MAE 为 0.61099 |
-
-## 运行方法
-
-使用 Python 3.12。在仓库根目录执行以下命令安装依赖。
+各实验独立运行，所需数据与预训练权重在本地准备。使用 Python 3.12，在仓库根目录安装依赖后，执行对应实验的命令。输出文件保存在各自的实验目录中。
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-课程数据与预训练权重需在本地准备。各实验可单独运行，默认将结果写入各自的目录。
+## 实验一 · Titanic 数据处理与逻辑回归
 
-| 目录 | 运行命令 | 主要结果 |
-| --- | --- | --- |
-| lab01_logistic | `python lab01_logistic/titanic_logistic_regression.py` | 清洗表、损失曲线、交叉验证与 submit.txt |
-| lab02_knn_ann | `python lab02_knn_ann/titanic_experiment_core.py` | KNN、手写神经网络的准确率与曲线 |
-| lab03_images | `python lab03_images/classify.py` | 五折预测、Macro-F1 与 submission_rebuilt.csv |
-| lab04_oil | `python lab04_oil/forecast.py` | 验证指标、独立评估与 UTF-8 submission.csv |
+清洗乘客信息，构造家庭人数、人均票价和舱位等特征。用批量、随机和小批量梯度下降训练逻辑回归模型，比较损失曲线，再按 40%、30%、30% 融合三组预测概率。
 
-## 输入文件
+**输入文件**
 
-### 实验一、二 · Titanic
+将以下文件放入 `lab01_logistic/` 目录。
 
-在 `lab01_logistic/` 和 `lab02_knn_ann/` 中各放一份 `titanic_student_train_polluted.csv` 和 `titanic_student_test_polluted.csv`。运行实验二前，按脚本中的 `TRUTH_PATH` 配置本地评估标签，确保标签顺序与测试集一致。
+- `titanic_student_train_polluted.csv`
+- `titanic_student_test_polluted.csv`
 
-### 实验三 · 长尾图像分类
+**运行命令**
+
+```bash
+python lab01_logistic/titanic_logistic_regression.py
+```
+
+**实验结果**
+
+脚本输出清洗后的数据表、损失曲线、交叉验证指标和 `submit.txt`。平台准确率为 **82.51%**，共判对 446 人中的 368 人。
+
+## 实验二 · Titanic 的 KNN 与神经网络
+
+使用 9 维特征比较 KNN 与 NumPy 手写神经网络。KNN 的邻居数取 3、5、7、11，神经网络采用 9–16–1 结构，分别以 0.1、0.01、0.001 和 0.0001 的学习率训练 1,000 轮。
+
+**输入文件**
+
+将以下文件放入 `lab02_knn_ann/` 目录。
+
+- `titanic_student_train_polluted.csv`
+- `titanic_student_test_polluted.csv`
+
+运行前按脚本中的 `TRUTH_PATH` 配置本地评估标签，确保 `Survived` 列与测试集行序一致。标签用于计算测试指标。
+
+**运行命令**
+
+```bash
+python lab02_knn_ann/titanic_experiment_core.py
+```
+
+**实验结果**
+
+脚本输出 `knn_results.csv`、`ann_results.csv` 和对比图。KNN 在 k = 7 时测试准确率最高，为 **78.70%**。神经网络在学习率为 0.1 时测试准确率最高，为 **80.72%**。
+
+## 实验三 · 长尾图像分类
+
+对 10 类 32 × 32 像素的彩色图像进行分类。使用分层五折交叉验证，微调三种深度的残差网络，融合多轮预测并校准易混淆类别的概率。
+
+**输入文件**
 
 将学生包解压到 `lab03_images/`，使 `train.csv`、`sample_submission.csv`、`train/` 和 `test/` 与 `classify.py` 位于同一目录。每张图片的文件名为对应的 `image_id` 加上 `.png`。
 
@@ -44,9 +64,30 @@ python -m pip install -r requirements.txt
 python lab03_images/classify.py --check
 ```
 
-当前脚本根据实验记录重建。运行后会输出五折交叉验证结果，并将测试集预测保存为 `submission_rebuilt.csv`。表中的平台成绩对应原始提交文件。
+**运行命令**
 
-### 实验四 · 变压器油温预测
+```bash
+python lab03_images/classify.py
+```
 
-将 `train_x.npy`、`train_y.npy`、`test_x.npy` 和 `sample_submission.csv` 放入 `lab04_oil/学生包/`。脚本以种子 2026 划分训练、验证和独立评估数据，最后用全部训练记录重新拟合。生成的 `submission.csv` 保留模板表头和编号，每条样本输出 96 个预测值。
+**实验结果**
 
+原提交的平台 Macro-F1 为 **0.5682**。当前脚本依据实验记录重建，运行后输出五折验证指标，并将测试预测保存为 `submission_rebuilt.csv`。
+
+## 实验四 · 变压器油温预测
+
+根据每条样本的 168 小时运行计划，按模式选择负荷滞后时间，逐小时更新蓄热状态并预测未来 96 小时的油温。各样本独立计算。
+
+**输入文件**
+
+将 `train_x.npy`、`train_y.npy`、`test_x.npy` 和 `sample_submission.csv` 放入 `lab04_oil/学生包/`。
+
+**运行命令**
+
+```bash
+python lab04_oil/forecast.py
+```
+
+**实验结果**
+
+以随机种子 2026 划分数据，验证 MAE 为 **0.60866**，独立评估 MAE 为 **0.61099**。用全部训练记录重新拟合后，生成 UTF-8 编码的 `submission.csv`，保留模板表头和 3,389 个样本编号，每行输出 96 个预测值。
